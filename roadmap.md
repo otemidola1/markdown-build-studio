@@ -4,3 +4,4 @@
 - [ ] Connect and test Paystack (awaiting account connection).
 - [ ] Configure and test OPay (awaiting merchant API access).
 - [ ] Confirm owner's contact details and legal policy wording.
+- [ ] Include confirmed public contact email otemidola@gmail.com.

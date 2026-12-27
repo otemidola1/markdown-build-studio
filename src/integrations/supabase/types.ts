@@ -14,7 +14,107 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      campaign_stats: {
+        Row: {
+          amount_raised: number
+          contributors: number
+          deadline: string
+          id: number
+          minimum_amount: number
+          target_amount: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_raised?: number
+          contributors?: number
+          deadline?: string
+          id?: number
+          minimum_amount?: number
+          target_amount?: number
+          updated_at?: string
+        }
+        Update: {
+          amount_raised?: number
+          contributors?: number
+          deadline?: string
+          id?: number
+          minimum_amount?: number
+          target_amount?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      contributors: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      payments: {
+        Row: {
+          amount: number
+          contributor_id: string
+          created_at: string
+          currency: string
+          id: string
+          payment_status: string
+          provider: string
+          provider_reference: string | null
+          transaction_reference: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          contributor_id: string
+          created_at?: string
+          currency?: string
+          id?: string
+          payment_status?: string
+          provider: string
+          provider_reference?: string | null
+          transaction_reference: string
+          verified_at?: string | null
+        }
+        Update: {
+          amount?: number
+          contributor_id?: string
+          created_at?: string
+          currency?: string
+          id?: string
+          payment_status?: string
+          provider?: string
+          provider_reference?: string | null
+          transaction_reference?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_contributor_id_fkey"
+            columns: ["contributor_id"]
+            isOneToOne: false
+            referencedRelation: "contributors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

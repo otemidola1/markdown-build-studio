@@ -1,23 +1,21 @@
-import { createFileRoute } from "@tanstack/react-router";
-
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
-});
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
+import { createFileRoute, Link, type ErrorComponentProps } from '@tanstack/react-router';
+import { queryOptions, useSuspenseQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { ArrowRight, ArrowUpRight, Heart, ShieldCheck, MousePointer2, CreditCard, Flag, Users, Target } from 'lucide-react';
+import stadium from '@/assets/stadium.asset.json';
+import { Header, Footer, TapButton, Sharing, pageMeta } from '@/components/campaign-ui';
+import { getCampaign } from '@/lib/campaign.functions';
+import { naira, goalPercentage } from '@/lib/campaign';
+import { supabase } from '@/integrations/supabase/client';
+const campaignQuery = queryOptions({queryKey:['campaign'],queryFn:()=>getCampaign(),staleTime:30000});
+export const Route=createFileRoute('/')({head:()=>pageMeta('One million people. One unforgettable moment.', 'Help AgueroPay reach ₦100 million by December 31, 2026. Every voluntary contribution counts. Tap in and become part of the moment.'),loader:({context})=>context.queryClient.ensureQueryData(campaignQuery),component:Home,errorComponent:({error}:ErrorComponentProps)=><><Header/><main className="wrap legal"><h1>Progress couldn’t load.</h1><p>{error instanceof Error?error.message:'Please refresh to try again.'}</p><Link to="/pay" className="button">View contribution page</Link></main></>,notFoundComponent:()=> <p>Campaign not found.</p>});
+function Home(){const {data}=useSuspenseQuery(campaignQuery);const qc=useQueryClient();useEffect(()=>{let timer:ReturnType<typeof setTimeout>|undefined;const channel=supabase.channel(`campaign-${crypto.randomUUID()}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'campaign_stats',filter:'id=eq.1'},()=>{if(!timer)timer=setTimeout(()=>{qc.invalidateQueries({queryKey:['campaign']});timer=undefined},300)}).subscribe();return()=>{if(timer)clearTimeout(timer);supabase.removeChannel(channel)}},[qc]);const percent=goalPercentage(Number(data.amount_raised),Number(data.target_amount));return <><Header/><main>
+<section className="hero wrap"><div className="hero-copy"><div className="eyebrow"><span/> THE AGUERO MOMENT PROJECT · 2026</div><h1>1 MILLION<br/>PEOPLE.<br/><span>₦100 MILLION.</span><br/>MY AGUERO<br/>MOMENT.</h1><p>I'm chasing my own Aguero moment, and I need one million people to tap in. Every contribution counts. Every person becomes part of the story.</p><div className="hero-actions"><TapButton/><Link to="/" hash="mission" className="text-link">See the mission <ArrowUpRight size={17}/></Link></div><div className="trust-line"><ShieldCheck size={16}/><span>Voluntary contributions. One extraordinary dream.</span></div></div><div className="hero-visual"><img src={stadium.url} width="1122" height="1402" fetchPriority="high" alt="An anonymous footballer facing a sunlit stadium, a visual of ambition and anticipation"/><div className="visual-top"><span>ONE BIG DREAM.</span><ArrowUpRight size={25}/></div><div className="visual-bottom"><span>THIS IS BIGGER<br/>THAN ONE PERSON.</span><span className="visual-caption">A million small taps.<br/>One unforgettable moment.</span></div></div></section>
+<section className="math-section"><div className="wrap"><div className="section-top"><div><div className="eyebrow">SMALL CONTRIBUTIONS. EXTRAORDINARY POSSIBILITIES.</div><h2>The numbers are simple.<br/>The dream is big.</h2></div><p>One million people. Just ₦100 each.<br/>That’s the idea. Your amount is always your choice.</p></div><div className="equation"><div><strong>1,000,000</strong><span>people tapping in</span></div><span className="operator">×</span><div><strong>₦100</strong><span>an example contribution</span></div><span className="operator">=</span><div><strong className="text-primary">₦100M</strong><span>one life-changing moment</span></div></div><div className="math-note"><span><Heart size={15}/> ₦100 is an example, not a requirement. Give what works for you.</span><span>THE FINISH LINE <b>December 31, 2026</b></span></div></div></section>
+<section className="progress-section wrap" id="progress"><div className="section-top"><div><div className="eyebrow">THE JOURNEY, IN REAL TIME</div><h2>Every tap brings<br/>me closer.</h2></div><span className="live-label"><span/> Live campaign progress</span></div><div className="progress-metrics"><div><Users size={20}/><strong>{Number(data.contributors).toLocaleString()}</strong><span>Verified contributors</span></div><div><Target size={20}/><strong>{naira(Number(data.amount_raised))}</strong><span>Total amount raised</span></div><div><Flag size={20}/><strong>{percent.toFixed(2)}<small>%</small></strong><span>of the {naira(Number(data.target_amount))} goal</span></div></div><div className="progress-track" role="progressbar" aria-label="Campaign goal achieved" aria-valuenow={Math.min(percent,100)} aria-valuemin={0} aria-valuemax={100}><div style={{width:`${Math.min(percent,100)}%`}}/></div><div className="progress-caption"><span>Every verified contribution moves us forward.</span><span>{naira(Number(data.target_amount))} goal</span></div>{Number(data.contributors)===0&&<p className="zero-note">The story starts here. Be one of the first to tap in.</p>}</section>
+<section className="how-section wrap" id="how-it-works"><div className="section-top"><div><div className="eyebrow">YOUR PART IN THE STORY</div><h2>It really is that simple.</h2></div><TapButton className="outline"/></div><div className="steps">{[{n:'01',icon:MousePointer2,title:'Tap in.',copy:'Choose how much you want to contribute. A small tap can be part of something big.'},{n:'02',icon:CreditCard,title:'Make your contribution.',copy:'Complete your payment securely using an available payment method.'},{n:'03',icon:Flag,title:'Become part of the moment.',copy:'Your verified contribution moves the campaign closer to its target.'}].map(step=><article key={step.n}><div className="step-top"><step.icon size={24}/><span>{step.n}</span></div><h3>{step.title}</h3><p>{step.copy}</p></article>)}</div></section>
+<section className="mission-section" id="mission"><div className="wrap mission-grid"><div><div className="eyebrow">THE STORY BEHIND THE DREAM</div><h2>Everybody deserves<br/>an Aguero<br/><span>moment.</span></h2><div className="mission-sign"><span className="signature-line"/><span>One person’s dream. Everyone’s moment.</span></div></div><div className="mission-story"><p className="lead">Sometimes, all it takes is one moment to change everything.</p><p>Mine is a million people believing in one big idea.</p><p>I'm putting this challenge out there to see what happens when people come together behind one person's dream.</p><p>It doesn't matter whether you contribute ₦100, ₦500 or something completely different. It's about being part of the journey.</p><p className="story-end">One million people. One hundred million naira.<br/>One unforgettable moment.</p><TapButton/></div></div></section>
+<section className="honesty wrap"><ShieldCheck size={28}/><div><h3>A personal dream. An honest journey.</h3><p>AgueroPay is a voluntary personal campaign, not a charity or an investment. There are no financial returns or guarantees. Only verified successful contributions appear in our progress.</p></div><Link to="/terms" className="text-link">Read the terms <ArrowUpRight size={17}/></Link></section>
+<section className="share-section wrap"><div><div className="eyebrow">LET THE MOMENT TRAVEL</div><h2>A big dream needs<br/>a little word of mouth.</h2><p>Can’t contribute? Sharing the story is a way to tap in, too.</p></div><div><Sharing/><p className="share-footnote">One link. Your people. A little more possibility.</p></div></section>
+<section className="final-cta"><div className="wrap"><span className="eyebrow">YOUR TAP COULD BE THE START</span><h2>Be part of my<br/>Aguero moment.</h2><p>One tap might seem small. One million taps could change everything.</p><TapButton className="light">Count Me In</TapButton><span className="cta-date">One big dream. Before December 31, 2026.</span></div></section>
+</main><Footer/></>}

@@ -1,0 +1,18 @@
+CREATE TABLE public.contributors (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), full_name text NOT NULL, email text NOT NULL UNIQUE, created_at timestamptz NOT NULL DEFAULT now());
+GRANT ALL ON public.contributors TO service_role;
+ALTER TABLE public.contributors ENABLE ROW LEVEL SECURITY;
+CREATE TABLE public.payments (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), contributor_id uuid NOT NULL REFERENCES public.contributors(id), provider text NOT NULL CHECK(provider IN ('paystack','opay')), transaction_reference text NOT NULL UNIQUE, amount numeric(16,2) NOT NULL CHECK(amount > 0), currency text NOT NULL DEFAULT 'NGN' CHECK(currency='NGN'), payment_status text NOT NULL DEFAULT 'pending' CHECK(payment_status IN ('pending','successful','failed','abandoned')), provider_reference text, verified_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
+GRANT ALL ON public.payments TO service_role;
+ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
+CREATE INDEX payments_contributor_idx ON public.payments(contributor_id);
+CREATE INDEX payments_verified_idx ON public.payments(contributor_id, amount) WHERE payment_status='successful' AND verified_at IS NOT NULL;
+CREATE TABLE public.campaign_stats (id integer PRIMARY KEY DEFAULT 1 CHECK(id=1), target_amount numeric(16,2) NOT NULL DEFAULT 100000000 CHECK(target_amount>0), minimum_amount numeric(16,2) NOT NULL DEFAULT 0 CHECK(minimum_amount>=0), deadline date NOT NULL DEFAULT '2026-12-31', contributors bigint NOT NULL DEFAULT 0, amount_raised numeric(16,2) NOT NULL DEFAULT 0, updated_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.campaign_stats TO anon, authenticated;
+GRANT ALL ON public.campaign_stats TO service_role;
+ALTER TABLE public.campaign_stats ENABLE ROW LEVEL SECURITY;
+CREATE POLICY campaign_totals_public ON public.campaign_stats FOR SELECT TO anon, authenticated USING(true);
+INSERT INTO public.campaign_stats(id) VALUES(1);
+CREATE FUNCTION public.refresh_campaign_stats() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN UPDATE public.campaign_stats SET amount_raised=(SELECT coalesce(sum(amount),0) FROM public.payments WHERE payment_status='successful' AND verified_at IS NOT NULL), contributors=(SELECT count(DISTINCT contributor_id) FROM public.payments WHERE payment_status='successful' AND verified_at IS NOT NULL), updated_at=now() WHERE id=1; RETURN NULL; END; $$;
+REVOKE ALL ON FUNCTION public.refresh_campaign_stats() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER payments_update_totals AFTER INSERT OR UPDATE OR DELETE ON public.payments FOR EACH STATEMENT EXECUTE FUNCTION public.refresh_campaign_stats();
+ALTER PUBLICATION supabase_realtime ADD TABLE public.campaign_stats;
